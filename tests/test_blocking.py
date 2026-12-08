@@ -5,7 +5,7 @@ import pandas as pd
 import pytest
 
 from dedup_bench.blocking.tfidf_knn import nearest_neighbours, neighbour_pairs
-from dedup_bench.config import DATASETS_CONFIG, DATASETS_SMOKE_CONFIG, PROCESSED_DATA_DIR
+from dedup_bench.config import DATASETS_CONFIG, PROCESSED_DATA_DIR
 from dedup_bench.splits import load_experiment
 
 TFIDF = {"analyzer": "char_wb", "ngram_range": [2, 4], "sublinear_tf": True}
@@ -47,11 +47,7 @@ def test_nearest_neighbours_of_a_single_record() -> None:
 
 def test_dataset_configs_cover_the_experiment() -> None:
     datasets = json.loads(DATASETS_CONFIG.read_text(encoding="utf-8"))
-    smoke = json.loads(DATASETS_SMOKE_CONFIG.read_text(encoding="utf-8"))
     assert set(load_experiment()["datasets"]) <= set(datasets)
-    assert all(
-        spec["fields"] and spec["blocking"] for n, spec in smoke.items() if n != "description"
-    )
 
 
 @pytest.mark.parametrize(

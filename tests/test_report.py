@@ -40,6 +40,11 @@ def test_metric_table_mean_and_sample_std(tmp_path: Path) -> None:
     assert health.loc["m / d1"].tolist() == ["2", "1", "1", "101"]
 
 
+def test_no_results_is_reported_as_such(tmp_path: Path) -> None:
+    with pytest.raises(FileNotFoundError, match="no result.json"):
+        report.load_runs(tmp_path)
+
+
 def test_markdown_table_layout() -> None:
     table = pd.DataFrame({"d1": ["x"]}, index=pd.Index(["m"], name="method"))
     assert report.markdown_table(table) == "| method | d1 |\n|---|---|\n| m | x |\n"

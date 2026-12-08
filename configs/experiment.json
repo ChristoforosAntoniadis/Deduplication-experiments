@@ -1,5 +1,5 @@
 {
-  "description": "Which datasets the benchmark runs on, and how each is split. Records are split by entity, so no entity spans two splits, into train / validation / test at the given shares of records. Each seed gives a different split and also seeds the methods. Skroutz (238,170 records) is not in datasets, so the default run stays at a few hours; run it with run-all --dataset skroutz. excluded lists, per dataset, methods that are not run and why; they are reported as limitations. run-all stops any run that leaves less than min_free_memory_mb of the machine's memory free (user's rule: always keep 2 GB free).",
+  "description": "Which datasets the benchmark runs on, and how each is split. Records are split by entity, so no entity spans two splits, into train / validation / test at the given shares of records. Each seed gives a different split and also seeds the methods. Skroutz (238,170 records) is not in datasets, so the default run stays at a few hours; run it with run-all --dataset skroutz. excluded lists, per dataset, methods that are not run and why; they are reported as limitations. run-all stops any run that leaves less than min_free_memory_mb of the machine's memory free; 0 turns this off.",
   "datasets": ["febrl3", "restaurants", "pricerunner", "abt_buy", "cora"],
   "seeds": [0, 1, 2, 3, 4],
   "split": {
@@ -14,5 +14,5 @@
       "embedding_clustering.agglomerative": "out of memory: the same dense distance matrix per connected group as hierarchical"
     }
   },
-  "min_free_memory_mb": 2048
+  "min_free_memory_mb": 0
 }

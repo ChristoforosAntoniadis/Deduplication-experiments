@@ -50,6 +50,19 @@ def test_hdbscan_splits_two_tight_groups_joined_by_a_weak_pair() -> None:
     }
 
 
+def test_hdbscan_survives_deeply_nested_clusters() -> None:
+    # 10,000 tight pairs, each joining the rest at a larger distance than the one
+    # before: the cluster tree is 10,000 levels deep. Without the larger stack the
+    # recursion kills the process.
+    n = 10_000
+    ids = pd.Index([f"r{i}" for i in range(2 * n)])
+    tight = [(f"r{2 * i}", f"r{2 * i + 1}", 0.99) for i in range(n)]
+    chain = [(f"r{2 * i}", f"r{2 * i + 2}", 0.9 - 0.8 * i / n) for i in range(n - 1)]
+    labels = hdbscan(ids, frame(tight + chain), 2, 1, "leaf", 0.0)
+    assert labels.nunique() == n
+    assert (labels.to_numpy()[::2] == labels.to_numpy()[1::2]).all()
+
+
 def test_hdbscan_keeps_separate_pairs_as_clusters() -> None:
     # Two pairs with no candidate pair between them, and an unpaired record:
     # as in one run over all records, each pair is its own cluster.

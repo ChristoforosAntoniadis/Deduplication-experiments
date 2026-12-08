@@ -56,6 +56,11 @@ def load_runs(results_dir: Path) -> pd.DataFrame:
         ``active_learning.random_forest label_budget=50``), ``seed``, the test
         metrics, ``seconds_total``, ``peak_mb``, ``git_commit`` and ``git_dirty``.
 
+    Raises
+    ------
+    FileNotFoundError
+        If there are no results.
+
     Notes
     -----
     Processing:
@@ -80,6 +85,8 @@ def load_runs(results_dir: Path) -> pd.DataFrame:
                 "_order": (result["method"], *result.get("fixed", {}).values()),
             }
         )
+    if not rows:
+        raise FileNotFoundError(f"no result.json under {results_dir}")
     runs = pd.DataFrame(rows).sort_values(["_order", "dataset", "seed"], ignore_index=True)
     return runs.drop(columns="_order")
 
@@ -248,11 +255,6 @@ def main(
     None
         Writes ``runs.csv``, ``<metric>.md`` and ``health.md``.
 
-    Raises
-    ------
-    FileNotFoundError
-        If there are no results.
-
     Notes
     -----
     Processing:
@@ -261,8 +263,6 @@ def main(
        health table followed by the limitations.
     """
     runs = load_runs(results_dir)
-    if runs.empty:
-        raise FileNotFoundError(f"no result.json under {results_dir}")
     tables_dir.mkdir(parents=True, exist_ok=True)
     runs.to_csv(tables_dir / "runs.csv", index=False)
     excluded = load_experiment().get("excluded", {})

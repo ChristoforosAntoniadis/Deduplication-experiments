@@ -27,7 +27,7 @@ export PYTHONHASHSEED = 0
 .PHONY: requirements
 requirements:
 	$(PYTHON_INTERPRETER) -m pip install -U pip
-	$(PYTHON_INTERPRETER) -m pip install -e ".[dev,embeddings,pyjedai]"
+	$(PYTHON_INTERPRETER) -m pip install -e ".[dev,embeddings]"
 
 ## Delete Python caches
 .PHONY: clean
@@ -67,7 +67,7 @@ data:
 	$(PYTHON_INTERPRETER) -m dedup_bench.dataset download
 	$(PYTHON_INTERPRETER) -m dedup_bench.dataset prepare
 
-## Run every library once on Febrl 3 and the restaurants (needs make data)
+## Run every method once on Febrl 3 and the restaurants (needs make data)
 .PHONY: smoke
 smoke:
 	$(PYTHON_INTERPRETER) -m dedup_bench.smoke run
@@ -91,6 +91,11 @@ experiments:
 .PHONY: report
 report:
 	$(PYTHON_INTERPRETER) -m dedup_bench.report
+
+## Draw the results charts to reports/figures
+.PHONY: plots
+plots:
+	$(PYTHON_INTERPRETER) -m dedup_bench.plots
 
 #################################################################################
 # Self Documenting Commands                                                     #

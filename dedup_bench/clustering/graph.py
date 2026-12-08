@@ -275,7 +275,8 @@ def markov(
         Power applied to every entry in each step; higher gives smaller
         clusters.
     pruning_threshold : float
-        Flow below this is set to zero after each step, keeping the matrix sparse.
+        Flow below this is set to zero after each step, keeping the matrix
+        sparse; a record's largest flow always stays.
     max_iterations : int
         Upper bound on the number of steps.
     tolerance : float
@@ -284,19 +285,20 @@ def markov(
     Returns
     -------
     pd.Series of int, shape (n_records,)
-        Cluster label of every record (the record its flow ends at), indexed
-        by record ID.
+        Cluster label of every record, indexed by record ID.
 
     Notes
     -----
     Processing:
     1. Build the similarity matrix, add self-loops of weight 1 and normalise
        every column to sum to 1.
-    2. Repeat: expand (matrix power), inflate (entry-wise power), prune small
-       entries and renormalise, until the matrix stops changing or
+    2. Repeat: expand (matrix power), inflate (entry-wise power), renormalise,
+       prune small entries and renormalise, until the matrix stops changing or
        ``max_iterations`` is reached.
-    3. Each record joins the row that holds most of its column's flow (its
-       attractor); records with the same attractor form a cluster.
+    3. Records that keep flow to themselves are attractors, and attractors
+       with flow between them form one system (equally similar records share
+       their flow). Each record joins the system of the attractor that holds
+       most of its column's flow.
     """
     n = len(record_ids)
     flow = (similarity_matrix(record_ids, pairs, threshold) + identity(n, format="csr")).tocsc()
@@ -308,13 +310,22 @@ def markov(
     for _ in range(max_iterations):
         previous = flow
         flow = normalise(flow**expansion)
-        flow = flow.power(inflation)
-        flow.data[flow.data < pruning_threshold] = 0
+        flow = normalise(flow.power(inflation))
+        # Emptying a column would send its record to row 0, whatever it is like.
+        largest = np.repeat(flow.max(axis=0).toarray().ravel(), np.diff(flow.indptr))
+        flow.data[(flow.data < pruning_threshold) & (flow.data < largest)] = 0
         flow.eliminate_zeros()
         flow = normalise(flow)
         if abs(flow - previous).max() <= tolerance:
             break
-    return pd.Series(np.asarray(flow.argmax(axis=0)).ravel(), index=record_ids)
+    attractor = flow.diagonal() > 0
+    edges = flow.tocoo()
+    between = attractor[edges.row] & attractor[edges.col]
+    _, system = scipy_components(
+        coo_matrix((edges.data[between], (edges.row[between], edges.col[between])), shape=(n, n)),
+        directed=False,
+    )
+    return pd.Series(system[np.asarray(flow.argmax(axis=0)).ravel()], index=record_ids)
 
 
 def leiden_cpm(
@@ -413,32 +424,26 @@ def hierarchical(
     Notes
     -----
     Processing:
-    1. Find the connected groups of the pairs at or above the threshold.
+    1. Find the connected groups of the pairs at or above the threshold, and
+       sort all candidate pairs inside a group by group.
     2. For each group of two or more records: build its dense distance matrix
-       from all its candidate pairs, link it and cut at 1 - threshold.
+       from its pairs, link it and cut at 1 - threshold.
     3. Label each cluster by its group and number within the group.
     """
     if method not in ("average", "complete"):
         raise ValueError(f"method must be average or complete, got {method!r}")
     groups = connected_components(record_ids, pairs, threshold)
     labels = pd.Series(record_ids.astype(str), index=record_ids)
-    distance = pd.Series(
-        1 - pairs["similarity"].to_numpy(),
-        index=pd.MultiIndex.from_arrays([pairs["left_id"], pairs["right_id"]]),
-    )
-    for group, members in groups.groupby(groups).groups.items():
-        if len(members) < 2:
-            continue
-        members = pd.Index(members)
+    members_of = groups.groupby(groups).groups
+    pair_group = groups[pairs["left_id"]].to_numpy()
+    same = pair_group == groups[pairs["right_id"]].to_numpy()
+    for group, inside in pairs[same].groupby(pair_group[same]):
+        members = pd.Index(members_of[group])
         matrix = np.ones((len(members), len(members)))
         np.fill_diagonal(matrix, 0)
-        inside = distance[
-            distance.index.get_level_values(0).isin(members)
-            & distance.index.get_level_values(1).isin(members)
-        ]
-        i = members.get_indexer(inside.index.get_level_values(0))
-        j = members.get_indexer(inside.index.get_level_values(1))
-        matrix[i, j] = matrix[j, i] = inside.to_numpy()
+        i = members.get_indexer(inside["left_id"])
+        j = members.get_indexer(inside["right_id"])
+        matrix[i, j] = matrix[j, i] = 1 - inside["similarity"].to_numpy()
         tree = linkage(squareform(matrix, checks=False), method=method)
         cut = fcluster(tree, t=1 - threshold, criterion="distance")
         labels[members] = [f"{group}-{c}" for c in cut]

@@ -122,6 +122,19 @@ def test_markov_splits_two_dense_groups_joined_by_a_weak_pair() -> None:
     }
 
 
+@pytest.mark.parametrize("inflation", [1.2, 2.4, 4.0])
+def test_markov_keeps_large_equal_groups_whole_and_apart(inflation: float) -> None:
+    # Two unconnected groups of 30 equally similar records and a singleton. Each
+    # record's flow is spread over 30 entries of 1/30, and (1/30)^2.4 is below the
+    # pruning threshold: pruning before rescaling emptied every column and merged both.
+    ids = pd.Index([f"{g}{i:02d}" for g in "ab" for i in range(30)] + ["z"])
+    pairs = pairs_of(
+        *((f"{g}{i:02d}", f"{g}{j:02d}", 0.9) for g in "ab" for j in range(30) for i in range(j))
+    )
+    labels = markov(ids, pairs, threshold=0.3, **{**MARKOV, "inflation": inflation})
+    assert groups(labels) == {frozenset(ids[:30]), frozenset(ids[30:60]), frozenset("z")}
+
+
 def test_leiden_splits_two_dense_groups_and_is_seeded() -> None:
     settings = {"objective_function": "CPM", "resolution": 0.5, "beta": 0.01, "n_iterations": -1}
     first = leiden_cpm(TRIANGLES_IDS, TRIANGLES, threshold=0.3, seed=7, **settings)

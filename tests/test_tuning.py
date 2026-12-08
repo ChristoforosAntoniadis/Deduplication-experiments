@@ -10,6 +10,19 @@ def test_range_points_are_exact_and_inclusive() -> None:
     assert Range(100, 300, 100).is_int and not Range(0.5, 0.7, 0.05).is_int
 
 
+def test_range_points_never_pass_high() -> None:
+    assert tuning.Range(0.0, 1.0, 0.6).points() == [0.0, 0.6]
+
+
+def test_tune_scores_a_repeated_setting_once() -> None:
+    calls = []
+    settings = {**tuning.load_settings(), "strategy": "optuna"}
+    space = {"x": tuning.Choice((1, 2))}
+    result = tuning.tune(space, lambda p: calls.append(p["x"]) or p["x"], settings)
+    assert sorted(calls) == [1, 2]
+    assert len(result.trials) == settings["optuna"]["n_trials"] and result.best_params == {"x": 2}
+
+
 def test_parse_space_reads_lists_and_ranges_and_rejects_the_rest() -> None:
     space = tuning.parse_space({"a": [1, 2], "b": {"low": 0.1, "high": 0.3, "step": 0.1}})
     assert space == {"a": Choice((1, 2)), "b": Range(0.1, 0.3, 0.1)}

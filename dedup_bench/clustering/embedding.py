@@ -10,6 +10,9 @@ candidate pairs; records HDBSCAN calls noise, and records in no pair, are
 singletons.
 """
 
+from concurrent.futures import ThreadPoolExecutor
+import threading
+
 import numpy as np
 import pandas as pd
 from scipy.sparse import csr_matrix
@@ -22,6 +25,11 @@ from dedup_bench.clustering.graph import hierarchical
 # any cosine distance (at most 1) and any cluster_selection_epsilon, so the
 # groups behave as if infinitely far apart.
 BRIDGE_DISTANCE = 2.0
+
+# Stack of the thread HDBSCAN runs in. Its compiled tree code recurses once per
+# nested cluster, which overflows the default stack and kills the process on
+# large splits (Skroutz). Python on Windows accepts less than 256 MB.
+HDBSCAN_STACK_BYTES = 128 * 2**20
 
 
 def distance_matrix(record_ids: pd.Index, pairs: pd.DataFrame) -> csr_matrix:
@@ -134,18 +142,25 @@ def hdbscan(
     -----
     Processing:
     1. Build the distance matrix of all candidate pairs and bridge its groups.
-    2. Run HDBSCAN once with precomputed distances.
+    2. Run HDBSCAN once with precomputed distances, in a thread with a stack
+       of ``HDBSCAN_STACK_BYTES``.
     3. Label clustered records by their cluster; noise stays a singleton.
     """
     matrix = bridge_groups(distance_matrix(record_ids, pairs))
-    found = HDBSCAN(
+    clusterer = HDBSCAN(
         metric="precomputed",
         min_cluster_size=min_cluster_size,
         min_samples=min_samples,
         cluster_selection_method=cluster_selection_method,
         cluster_selection_epsilon=cluster_selection_epsilon,
         copy=False,
-    ).fit_predict(matrix)
+    )
+    previous = threading.stack_size(HDBSCAN_STACK_BYTES)
+    try:
+        with ThreadPoolExecutor(1) as pool:
+            found = pool.submit(clusterer.fit_predict, matrix).result()
+    finally:
+        threading.stack_size(previous)
     labels = pd.Series(record_ids.astype(str), index=record_ids)
     clustered = found >= 0
     labels[clustered] = [f"c{c}" for c in found[clustered]]

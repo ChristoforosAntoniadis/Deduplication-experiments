@@ -7,14 +7,15 @@ sentence-transformers.
 
 Output: unit-length embedding vectors, and candidate pairs whose similarity
 is the cosine similarity of their two records' embeddings. Encoding uses no
-labels, so each distinct text is encoded once per process and reused across
-splits, seeds and tuning trials.
+labels, so each distinct text is encoded once per seed and reused across
+splits and tuning trials.
 """
 
 import numpy as np
 import pandas as pd
 
-# Embedding of every text encoded so far in this process, per model.
+# Embedding of every text encoded so far, per model. The runner clears it between
+# seeds, so that every seed's runtime includes its own encoding.
 _CACHE: dict[str, dict[str, np.ndarray]] = {}
 
 

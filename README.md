@@ -8,23 +8,25 @@ A benchmark of deduplication and entity-resolution methods on Kaggle and academi
 
 ## Setup
 
-Requires Python 3.12. On Windows, the `pyjedai` extra compiles C++ code (`py-stringcompare`),
-so install
-[Microsoft C++ Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) first;
-the MSVC x64/x86 build tools and a Windows 11 SDK are enough.
+Requires Python 3.12.
 
 ```bash
 make create_environment   # python -m venv .venv
-make requirements         # pip install -e ".[dev,embeddings,pyjedai]"
+make requirements         # pip install -e ".[dev,embeddings]"
 make test
 make data                 # download and prepare the datasets (see below)
-make smoke                # run every library once on Febrl 3 and the restaurants
+make smoke                # run every method once on Febrl 3 and the restaurants
 make candidates           # split every dataset and build its frozen candidate pairs
 make experiment DATASET=cora METHOD=graph_clustering.connected_components
                           # tune on validation, test once, save to reports/results/
 make experiments          # every method on every dataset (about 6.5 h), resuming
 make report               # results tables in reports/tables/
+make plots                # results charts in reports/figures/
 ```
+
+`make experiments` skips every run that already has a `result.json`, whatever code or settings
+it used. After changing a method or its settings, move or delete its folders in
+`reports/results/` first. `reports/tables/health.md` shows how many commits a result spans.
 
 Skroutz is not part of `make experiments`. Run it on its own (about 6-8 h after its candidate
 sets, which take about 1.5-2 h):
@@ -42,8 +44,18 @@ python -m dedup_bench.experiment run-all --dataset skroutz
   about 13 GB for a 40,000-record group) would exhaust a 16 GB machine. They are listed under
   `excluded` in `configs/experiment.json`, marked `excluded` in the results tables and
   explained in `reports/tables/health.md`.
-- **Memory guard.** `run-all` stops any run that leaves less than `min_free_memory_mb`
-  (2 GB) of the machine's memory free and reports it, rather than letting the machine run out.
+- **Skroutz runs still missing.** Markov clustering and embedding HDBSCAN had bugs that are now
+  fixed (merged unrelated records; crashed on large splits), so they have no Skroutz results. One
+  gradient boosting seed was cut short and removed, so its Skroutz scores are means of 4 seeds,
+  not 5. `run-all --dataset skroutz` runs only what is missing.
+- **Embedding runtimes are too low.** In the recorded runs, seeds after the first reused its
+  encoded texts (about 24 s for the first seed and 5 s for the last, HDBSCAN on Abt-Buy). Every
+  seed now encodes its own texts, which the runtimes will show after the next full run.
+- **Markov results on the other five datasets are out of date.** They were produced before the
+  fix above, so the tables and charts show wrong Markov scores until those runs are repeated.
+- **Memory guard, currently off.** `run-all` can stop and report any run that leaves less than
+  `min_free_memory_mb` of the machine's memory free. It is set to 0 in `configs/experiment.json`,
+  so nothing stops a run from using up the memory; 2048 keeps 2 GB free.
 
 ## Data
 
@@ -66,56 +78,50 @@ what tells entities apart. Every method of the benchmark reads this file.
 | Abt-Buy | product offers | Leipzig | 2,173 | 1,076 | [abt_buy](references/abt_buy.md) |
 | Cora | citations | HPI | 1,879 | 182 | [cora](references/cora.md) |
 
+## Results
+
+`reports/tables/` has one table per metric, and `reports/figures/` the charts. Runtimes compare
+methods within a dataset, not across datasets: Skroutz ran on a different computer.
+
+![Test F1 by method](reports/figures/scores.png)
+
+![Active learning by number of labels](reports/figures/label_curve.png)
+
+![Score against runtime](reports/figures/cost.png)
+
 ## Project Organization
 
 ```
-├── LICENSE            <- Open-source license if one is chosen
-├── Makefile           <- Makefile with convenience commands like `make data` or `make train`
-├── README.md          <- The top-level README for developers using this project.
-├── configs            <- Search spaces (models.json) and tuning (tuning.json), datasets and
-│                         splits (datasets.json, experiment.json); datasets_smoke.json is
-│                         used only by make smoke
-├── data
-│   ├── external       <- Data from third party sources.
-│   ├── interim        <- Intermediate data that has been transformed.
-│   ├── processed      <- The final, canonical data sets for modeling.
-│   └── raw            <- The original, immutable data dump.
-│
-├── docs               <- Project documentation
-│
-├── models             <- Trained and serialized models, model predictions, or model summaries
-│
-├── notebooks          <- Jupyter notebooks. Naming convention is a number (for ordering),
-│                         the creator's initials, and a short `-` delimited description, e.g.
-│                         `1.0-jqp-initial-data-exploration`.
-│
-├── pyproject.toml     <- Project configuration file with package metadata for
-│                         dedup_bench and configuration for tools like ruff
-│
-├── references         <- Data dictionaries, manuals, and all other explanatory materials.
-│
-├── reports            <- Generated analysis as HTML, PDF, LaTeX, etc.
-│   └── figures        <- Generated graphics and figures to be used in reporting
-│
-├── tests              <- Unit tests, run with `make test`
-│
-└── dedup_bench        <- Source code for use in this project.
-    │
-    ├── __init__.py             <- Makes dedup_bench a Python module
-    │
-    ├── config.py               <- Store useful variables and configuration
-    │
-    ├── dataset.py              <- Scripts to download or generate data
-    │
-    ├── features.py             <- Code to create features for modeling
-    │
-    ├── modeling
-    │   ├── __init__.py
-    │   ├── predict.py          <- Code to run model inference with trained models
-    │   └── train.py            <- Code to train models
-    │
-    └── plots.py                <- Code to create visualizations
+├── Makefile               <- Commands such as `make data`; `make help` lists them
+├── configs
+│   ├── models.json        <- Search space of every method
+│   ├── tuning.json        <- How the search spaces are searched
+│   ├── datasets.json      <- Fields each dataset is blocked and matched on
+│   └── experiment.json    <- Datasets, seeds, split shares and excluded methods
+├── data                   <- Not in git
+│   ├── raw                <- Downloads, never changed
+│   ├── processed          <- Records and truth in one common format
+│   └── interim            <- Frozen candidate pairs per dataset and seed
+├── references             <- One card per dataset
+├── reports
+│   ├── results            <- One result.json per run
+│   ├── tables             <- Written by `make report`
+│   └── figures            <- Written by `make plots`
+├── tests                  <- Unit tests, run with `make test`
+└── dedup_bench
+    ├── config.py          <- Paths
+    ├── dataset.py         <- Download, prepare and normalise the datasets
+    ├── splits.py          <- Entity-disjoint train / validation / test splits
+    ├── blocking           <- Candidate pairs from TF-IDF nearest neighbours
+    ├── baselines.py       <- Exact match
+    ├── clustering         <- Graph and embedding clustering
+    ├── embeddings.py      <- Sentence embeddings and their pair scores
+    ├── probabilistic.py   <- Splink and ECM
+    ├── learned.py         <- Active learning and supervised classifiers
+    ├── tuning.py          <- Grid, random and Optuna search
+    ├── evaluation         <- Clustering and blocking metrics
+    ├── experiment.py      <- Tune on validation, test once, save the result
+    ├── report.py          <- Results tables
+    ├── plots.py           <- Results charts
+    └── smoke.py           <- Runs every method once
 ```
-
---------
-

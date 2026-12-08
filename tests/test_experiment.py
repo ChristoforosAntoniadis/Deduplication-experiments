@@ -176,6 +176,34 @@ def test_provenance_names_the_commit_and_hashes_every_config() -> None:
     )
 
 
+def test_code_version_is_read_once_per_process(monkeypatch: pytest.MonkeyPatch) -> None:
+    first = experiment.provenance()
+
+    def fail(*args, **kwargs):
+        raise AssertionError("git was asked again")
+
+    monkeypatch.setattr(experiment.subprocess, "run", fail)
+    assert experiment.provenance() == first
+
+
+def test_run_empties_the_caches_before_every_seed(monkeypatch: pytest.MonkeyPatch) -> None:
+    seen = []
+
+    def fake_run(dataset, method, seed, fixed=None):
+        seen.append([len(c) for c in experiment.SEED_CACHES])
+        experiment.embeddings._CACHE["model"] = {}
+        scores = dict.fromkeys(("b_cubed_f1", "pairwise_f1", "cluster_f1", "ari"), 0.0)
+        return {
+            "best_params": {}, "objective": "", "validation_score": 0.0, "test": scores,
+            "seconds_total": 0.0, "peak_mb": 0,
+        }  # fmt: skip
+
+    monkeypatch.setattr(experiment, "run_experiment", fake_run)
+    experiment.run("d", METHOD, seeds=[0, 1])
+    experiment.embeddings._CACHE.clear()
+    assert seen == [[0] * len(experiment.SEED_CACHES)] * 2
+
+
 @pytest.mark.parametrize("method", sorted(experiment.METHODS))
 def test_every_method_runs_through_the_runner(tiny_dataset: str, method: str) -> None:
     # The middle candidate of each setting, as in the smoke test.

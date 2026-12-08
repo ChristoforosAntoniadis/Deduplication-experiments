@@ -82,7 +82,7 @@ class Range:
         1. Count the steps that fit between ``low`` and ``high``.
         2. Generate the values, as integers or rounded floats.
         """
-        n_steps = round((self.high - self.low) / self.step)
+        n_steps = int((self.high - self.low) / self.step + 1e-9)
         values = [self.low + i * self.step for i in range(n_steps + 1)]
         if self.is_int:
             return [int(v) for v in values]
@@ -406,10 +406,14 @@ def tune(
     seed = settings["seed"]
     deadline = time.perf_counter() + settings["max_seconds_per_model"]
     trials: list[dict[str, Any]] = []
+    scores: dict[str, float] = {}
 
     def evaluate(setting: dict[str, Any]) -> float:
         start = time.perf_counter()
-        score = float(objective(setting))
+        key = json.dumps(setting, sort_keys=True)
+        if key not in scores:  # Optuna suggests the same setting again on small spaces
+            scores[key] = float(objective(setting))
+        score = scores[key]
         trials.append({"params": setting, "score": score, "seconds": time.perf_counter() - start})
         return score
 
