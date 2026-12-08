@@ -15,9 +15,9 @@
 | graph_clustering.connected_components | 191 ± 5 | 190 ± 4 | 198 ± 6 | 324 ± 39 | 182 ± 2 | 658 ± 114 |
 | graph_clustering.hierarchical | 191 ± 5 | 191 ± 4 | 199 ± 6 | 971 ± 77 | 182 ± 2 | excluded: out of memory |
 | graph_clustering.leiden_cpm | 219 ± 5 | 220 ± 5 | 227 ± 6 | 368 ± 36 | 210 ± 2 | 742 ± 118 |
-| graph_clustering.markov | 191 ± 4 | 193 ± 4 | 199 ± 6 | 388 ± 38 | 182 ± 2 | 1008 ± 266 |
+| graph_clustering.markov | 192 ± 5 | 195 ± 5 | 200 ± 7 | 447 ± 52 | 182 ± 2 |  |
 | graph_clustering.merge_center | 190 ± 4 | 191 ± 4 | 198 ± 6 | 328 ± 37 | 181 ± 2 | 670 ± 115 |
 | probabilistic.recordlinkage_ecm | 196 ± 5 | 206 ± 7 | 234 ± 12 | 407 ± 60 | 187 ± 2 | 918 ± 211 |
 | probabilistic.splink | 281 ± 29 | 354 ± 60 | 355 ± 64 | 541 ± 84 | 300 ± 40 | 1019 ± 181 |
-| supervised.hist_gradient_boosting | 205 ± 7 | 219 ± 13 | 235 ± 16 | 567 ± 138 | 192 ± 4 | 1309 ± 408 |
+| supervised.hist_gradient_boosting | 205 ± 7 | 219 ± 13 | 235 ± 16 | 567 ± 138 | 192 ± 4 | 1196 ± 368 |
 | supervised.random_forest | 233 ± 12 | 225 ± 12 | 233 ± 16 | 1850 ± 172 | 193 ± 3 | excluded: out of memory |

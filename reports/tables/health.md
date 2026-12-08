@@ -77,12 +77,11 @@
 | graph_clustering.leiden_cpm / pricerunner | 5 | 1 | 0 | 395 |
 | graph_clustering.leiden_cpm / restaurants | 5 | 1 | 0 | 211 |
 | graph_clustering.leiden_cpm / skroutz | 5 | 1 | 0 | 823 |
-| graph_clustering.markov / abt_buy | 5 | 1 | 0 | 195 |
-| graph_clustering.markov / cora | 5 | 1 | 0 | 196 |
-| graph_clustering.markov / febrl3 | 5 | 1 | 0 | 204 |
-| graph_clustering.markov / pricerunner | 5 | 1 | 0 | 411 |
+| graph_clustering.markov / abt_buy | 5 | 1 | 0 | 196 |
+| graph_clustering.markov / cora | 5 | 1 | 0 | 199 |
+| graph_clustering.markov / febrl3 | 5 | 1 | 0 | 205 |
+| graph_clustering.markov / pricerunner | 5 | 1 | 0 | 502 |
 | graph_clustering.markov / restaurants | 5 | 1 | 0 | 183 |
-| graph_clustering.markov / skroutz | 5 | 1 | 0 | 1254 |
 | graph_clustering.merge_center / abt_buy | 5 | 1 | 0 | 193 |
 | graph_clustering.merge_center / cora | 5 | 1 | 0 | 194 |
 | graph_clustering.merge_center / febrl3 | 5 | 1 | 0 | 202 |
@@ -106,7 +105,7 @@
 | supervised.hist_gradient_boosting / febrl3 | 5 | 1 | 0 | 253 |
 | supervised.hist_gradient_boosting / pricerunner | 5 | 1 | 0 | 728 |
 | supervised.hist_gradient_boosting / restaurants | 5 | 1 | 0 | 196 |
-| supervised.hist_gradient_boosting / skroutz | 5 | 1 | 0 | 1764 |
+| supervised.hist_gradient_boosting / skroutz | 4 | 1 | 0 | 1582 |
 | supervised.random_forest / abt_buy | 5 | 1 | 0 | 246 |
 | supervised.random_forest / cora | 5 | 1 | 0 | 241 |
 | supervised.random_forest / febrl3 | 5 | 1 | 0 | 251 |

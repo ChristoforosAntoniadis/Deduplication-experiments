@@ -51,8 +51,6 @@ python -m dedup_bench.experiment run-all --dataset skroutz
 - **Embedding runtimes are too low.** In the recorded runs, seeds after the first reused its
   encoded texts (about 24 s for the first seed and 5 s for the last, HDBSCAN on Abt-Buy). Every
   seed now encodes its own texts, which the runtimes will show after the next full run.
-- **Markov results on the other five datasets are out of date.** They were produced before the
-  fix above, so the tables and charts show wrong Markov scores until those runs are repeated.
 - **Memory guard, currently off.** `run-all` can stop and report any run that leaves less than
   `min_free_memory_mb` of the machine's memory free. It is set to 0 in `configs/experiment.json`,
   so nothing stops a run from using up the memory; 2048 keeps 2 GB free.
